@@ -1,28 +1,59 @@
 ---
 name: roomflow-api
-description: Dodaj ali spremeni končno točko Express API-ja RoomFlow z validacijo, poizvedbami Prisma in testi Supertest. Uporabi pri spremembah backend API-ja za sobe ali rezervacije.
+description: Dodaj ali spremeni REST končno točko v backendu RoomFlow. Uporabi za pogodbo zahtevka, implementacijo Express/Prisma in teste Supertest; tudi pri odpravljanju napake obstoječega endpointa.
 ---
 
-# API RoomFlow
+# Dodajanje končne točke API
 
-Preberi `AGENTS.md`, izbrano zgodbo v `docs/05-uporabniske-zgodbe.md` in
-specifikacijo z načrtom v `docs/specs/`. Pred implementacijo preveri pregled načrta.
+Rezultat postopka je endpoint v `backend/src/app.ts`, njegovi testi v
+`backend/src/app.test.ts` in usklajena pogodba v specifikaciji funkcionalnosti.
+Pri popravku obstoječe poti dodaj regresijski test za prijavljeno napako.
 
-1. Preveri `backend/src/app.ts`, `app.test.ts` in `backend/prisma/schema.prisma`.
-   Ohrani `createApp(prisma)`; nova pot ne sme odpirati lastne povezave z bazo.
-2. Najprej zapiši pogodbo zahtevka, odgovora in napak v `spec.md`. Query parametri
-   so lahko ponovljeni ali objekti, zato jih preveri pred pretvorbo. Pri datumih
-   zavrni neveljavne in obrnjene intervale pred poizvedovanjem v bazo.
-3. Uporabi relacije iz dejanske sheme. Za razpoložljivost preveri `CONFIRMED`
-   rezervacije in `blockedSlots`; prekrivanje uporablja strogi meji `<` in `>`.
-   Za seznam sob uporabi relacijski `none`, če s tem preprečiš poizvedbo za vsako sobo.
-4. Vrni samo potrebna polja sobe; predlogi sob ne smejo razkriti uporabnikov ali
-   namenov drugih rezervacij. Obstoječi testni `userId` ni avtentikacija.
-5. Teste dodaj v `app.test.ts` z obstoječim `db` nadomestkom. Preveri javni odgovor,
-   neveljaven vhod, manjkajoče vire, napako baze ter pomembne filtre poizvedbe.
-   Za čisto razvrščanje dodaj ločene teste z realnimi primeri podatkov.
-6. Poženi backend lint, teste in build z ukazi iz `AGENTS.md`, nato tudi frontend
-   preverjanja, če se spremeni pogodba. V `tasks.md` označi le dejansko opravljene naloge.
+## 1. Določi pogodbo
 
-Pri rezervacijah ohrani ponovno preverjanje in transakcije tudi, če je bil prikazan
-predlog proste sobe. Migracije ali sprememba sheme zahtevajo izrecno naročilo.
+Iz uporabnikove zahteve in ustrezne zgodbe določi metodo, pot, vhod in odgovor.
+Zapiši konkreten primer zahtevka in odgovora v pripadajoči `spec.md`, če obstaja.
+Pri obstoječi poti preveri klice v `frontend/src/`, preden spremeniš obliko JSON.
+Ne dodajaj nove zgodbe ali dodatnih endpointov samo zaradi uporabe tega skilla.
+
+Za vsak vhod določi, ali je obvezen, dovoljene vrednosti in obnašanje pri prazni
+vrednosti. Loči neveljaven vhod (400), manjkajoč vir (404), poslovni konflikt
+(409, kadar je relevanten) in nepričakovano napako (500).
+
+## 2. Implementiraj po obstoječem vzorcu
+
+- Odpri najbližjo sorodno pot v `backend/src/app.ts` in dejanske modele v
+  `backend/prisma/schema.prisma`. Pot dodaj znotraj `createApp(prisma)`;
+  povezavo z bazo že zagotovi `server.ts`.
+- Preveri `req.params`, `req.query` in `req.body` pred poizvedovanjem.
+  `String(value)` ni validacija: ponovljeni query parametri so lahko tabela.
+  Števila preveri tudi po pretvorbi, datume pa pred `toISOString()`.
+- Pri branju uporabi `select` za javna polja. Pri pisanju sestavi `data` iz
+  dovoljenih polj; ne podajaj celotnega `req.body` v Prismo.
+- Poizvedbo oblikuj prek relacij iz sheme. Če seznam potrebuje povezane podatke,
+  uporabi `select`/`include` ali relacijski filter namesto poizvedbe za vsak zapis.
+- Daljše izračune ali razvrščanje izloči v funkcijo v `backend/src/`, ki ne
+  potrebuje Expressa ali baze in jo lahko testiraš neposredno.
+
+Pri posegu v rezervacije ohrani domenska pravila iz `AGENTS.md`: potrjene
+rezervacije, blokade, stroge meje prekrivanja ter transakcijo pri pisanju.
+Če pot potrebuje pravice, preveri trenutno implementacijo; testni `userId`
+ne dokazuje identitete. Ne dodajaj navidezne avtentikacije za uspešen test.
+
+## 3. Dodaj teste pogodbe
+
+V `app.test.ts` razširi obstoječi `db` nadomestek samo z metodami, ki jih pot
+dejansko uporablja. Uporabi obstoječi `app`, `beforeEach` in način ponastavitve.
+Ne uvažaj `server.ts` in ne odpiraj prave baze za teste Supertest.
+
+Pokrij uspešen odgovor, pomembne neveljavne vhode in napake, ki jih določa pogodba.
+Pri neveljavnem vhodu preveri tudi, da pisanje ni bilo izvedeno. Pri lastništvu,
+aktivnosti sobe ali zasedenosti preveri te pogoje poizvedbe; ni treba prepisati
+celotnega objekta Prisma v vsak test. [Primeri testov](api-tests.md).
+
+## 4. Preveri in predaj
+
+Med razvojem zaženi `npm test --prefix backend -- src/app.test.ts` iz korena.
+Pred oddajo izvedi zahtevana preverjanja iz `AGENTS.md`. Če dodaš izvorno
+datoteko, preveri še `coverage.include` v `backend/vitest.config.ts`.
+V poročilu navedi endpoint, pogodbo, pokrite scenarije in dejanske rezultate.
