@@ -81,6 +81,13 @@ zapisuje v uporabnikovo konfiguracijo.
 
 ## PR in uporabnikov pregled
 
-Stanje oddaljenega CI in povezava do PR se zabeležita po objavi. Uporabnik mora
-PR sam ročno pregledati pred združitvijo v `main`. Pregled in združitev se ne
-označita kot opravljena, dokler se dejansko ne zgodita.
+[PR #6](https://github.com/rotmiha/RoomFlow/pull/6) je odprt v `main`.
+[CI za implementacijski commit 9e83f17](https://github.com/rotmiha/RoomFlow/actions/runs/47883076803)
+je uspešen: lint, test in build, vključno s preverjanjem Docker slike s PostgreSQL.
+Deploy je ob PR pričakovano preskočen; sproži se ob potisku v `main`.
+Trenutno stanje najnovejšega commita je vidno v PR.
+
+Datoteka `oddaja-agentno-programiranje.txt` je lokalno pripravljena za Moodle
+z dejanskima povezavama do repozitorija in PR; zaradi obstoječega pravila za `.txt`
+ni vključena v Git. Uporabnik mora PR sam ročno pregledati pred združitvijo v
+`main`. Pregled in združitev se ne označita kot opravljena, dokler se dejansko ne zgodita.

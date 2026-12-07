@@ -22,7 +22,8 @@
 - [x] Agent izvede preverjanja hookov.
 - [x] Agent uporabi MCP Playwright za tok US-12 in zabeleži klice ter izid.
 - [ ] Pripraviti resničen opis PR z modelom, skilli in uporabnikovimi posegi.
-- [ ] Odpreti PR iz ločene veje in preveriti zelen CI/CD.
+- [x] Odpreti PR iz ločene veje in preveriti zelen CI/CD; povezavi sta v `verification.md`.
+- [ ] Uporabnik potrdi točno oznako modela in morebitne ročne posege za dopolnitev opisa PR.
 - [ ] Uporabnik ročno pregleda PR.
 - [ ] Združiti pregledani PR v `main` in preveriti cevovod.
-- [ ] Pripraviti `.txt` za Moodle z dejanskima povezavama do repozitorija in PR.
+- [x] Pripraviti `.txt` za Moodle z dejanskima povezavama do repozitorija in PR (lokalna `oddaja-agentno-programiranje.txt`).
