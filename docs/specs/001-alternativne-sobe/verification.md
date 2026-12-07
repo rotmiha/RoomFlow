@@ -73,6 +73,16 @@ Brskalnik je potreboval dovoljenje za delovanje izven omejenega lupinskega okolj
 To je preizkus pravega React vmesnika prek MCP z nadomeščenim API, ne integracijski
 preizkus z dejansko bazo. Ponovitev je opisana v README.
 
+Naknadno preverjanje na Windows: uporabnik je pri običajnem zagonu brez
+`PLAYWRIGHT_MCP_CLI` prijavil `EINVALIDTAGNAME` za `"--yes"`. Prvotni preizkus z
+lokalno potjo do MCP ni zajel lupinskega zagona `npx`. Popravek uporablja npm-ov
+`npx-cli.js` neposredno prek Node.js, zato argumenti ne prehajajo skozi `cmd.exe`.
+Regresijski test `node --test scripts/agent/mcp-process.test.mjs` izvede pravi
+`npx --version` brez lokalnega obvoda. Po popravku je bil tudi celotni ukaz
+`node scripts/agent/check-mcp.mjs` na Windows uspešen brez `PLAYWRIGHT_MCP_CLI`.
+Ponovljeni lint, oba builda, vseh 94 aplikacijskih testov ter štirje testi
+varovala in zagona so uspešni.
+
 CLI je uspešno razčlenil isto konfiguracijo in prikazal omogočen strežnik
 `playwright` z `codex mcp get playwright --json` v ločenem začasnem `CODEX_HOME`.
 Začasni imenik ne spreminja uporabnikovih globalnih nastavitev. V običajni seji je
