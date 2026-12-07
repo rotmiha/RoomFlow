@@ -245,12 +245,6 @@ Projekt je pripravljen za **Codex CLI** in razširitev **Codex za VS Code**.
 Za delo uporabimo Node.js 22 (>=22.12, <23). Po namestitvi Codexa in prijavi
 zaženemo iz korena projekta:
 
-```sh
-codex
-```
-
-Konfiguracija je pripravljena za Codex CLI 0.174 ali novejši z dovoljenji in hooki.
-Najprej pregledamo projektne nastavitve in potrdimo zaupanje repozitoriju.
 V CLI odpremo `/hooks`, pregledamo oba hooka in ju omogočimo; spremenjeni hooki
 potrebujejo ponoven pregled. Z `/mcp` preverimo povezavo s Playwrightom.
 V VS Code odpremo koren projekta in ploščo Codex; veljavna sistemska ali
