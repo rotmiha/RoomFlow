@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import type { PrismaClient } from "../generated/prisma/client";
 import { parseZonedDate, rankAlternatives } from "./roomAlternatives";
+import { classifyReservation } from "./reservationPolicy";
 
 export function createApp(prisma: PrismaClient) {
   const app = express();
@@ -203,6 +204,7 @@ export function createApp(prisma: PrismaClient) {
       }
 
       // Preverjanje uporabnika in sobe
+      const classification = classifyReservation(startTime, endTime);
       const user = await prisma.user.findUnique({
         where: { id: userId },
       });
@@ -248,7 +250,7 @@ export function createApp(prisma: PrismaClient) {
               startTime,
               endTime,
               purpose: purpose ?? null,
-              status: "CONFIRMED",
+              ...classification,
             },
           });
         },

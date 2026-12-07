@@ -25,6 +25,8 @@ type Reservation = {
   };
 };
 
+type CreateReservationResponse = { id: string; status: string; isSpecial: boolean; error?: string };
+
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
 
 function App() {
@@ -191,7 +193,7 @@ function App() {
         }),
       });
 
-      const data = await response.json();
+      const data: CreateReservationResponse = await response.json();
 
       if (currentBookingKey.current !== bookingKey) {
         if (response.ok) await loadReservations();
@@ -205,7 +207,9 @@ function App() {
         throw new Error(data.error || "Rezervacija ni uspela.");
       }
 
-      setMessage(`Rezervacija uspešna! ID: ${data.id}`);
+      setMessage(data.status === "PENDING"
+        ? `Rezervacija čaka na odobritev. ID: ${data.id}`
+        : `Rezervacija uspešna! ID: ${data.id}`);
       setStart("");
       setEnd("");
       setPurpose("");

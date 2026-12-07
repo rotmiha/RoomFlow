@@ -290,3 +290,24 @@ Uradna navodila: [konfiguracija Codex](https://learn.chatgpt.com/docs/config-fil
 [hooki in zaupanje](https://learn.chatgpt.com/docs/hooks),
 [dovoljenja](https://learn.chatgpt.com/docs/permissions),
 [Playwright MCP](https://github.com/microsoft/playwright-mcp).
+
+## Lastni MCP strežnik RoomFlow
+
+Paket [`mcp-server/`](mcp-server/README.md) omogoča agentu uporabo dejanske aplikacije
+prek HTTP API: pregled sob, preverjanje razpoložljivosti, ustvarjanje, pregled in
+preklic lastnih rezervacij. Vključuje pet orodij z validacijo in vir
+`roomflow://model`. Uporablja uradni TypeScript SDK v2 in lokalni stdio transport.
+
+Backendov `/api/agent` zahteva API ključ iz okolja in operacije omeji na ločen
+agentov račun. Konfiguracija v `.codex/config.toml` vsebuje samo imena potrebnih
+spremenljivk. [Navodila za zagon, pripravo računa in uporabo](mcp-server/README.md)
+vključujejo demonstracijo z dejanskim zapisom ter preklicem testne rezervacije.
+To je ločen preizkus od starejšega Playwright skripta, ki nadomesti API odgovore.
+
+Implementirana je tudi **US-09: Oddaja posebne rezervacije**: termini zunaj
+pon–pet 08:00–17:00 v časovnem pasu Europe/Ljubljana dobijo `isSpecial: true`
+in status `PENDING`. Obvestilo uporabniku pove, da rezervacija čaka na odobritev.
+Postopek odobritve (US-10) ostaja ločena funkcionalnost.
+
+Specifikacija, načrt, naloge in dokaz uporabe so v
+[`docs/specs/002-posebne-rezervacije/`](docs/specs/002-posebne-rezervacije/).

@@ -19,15 +19,15 @@ const git = (...args) => {
 
 try {
   const files = [...new Set([
-    ...git('diff', '--name-only', '-z', 'HEAD', '--', 'frontend/src', 'backend/src'),
-    ...git('ls-files', '--others', '--exclude-standard', '-z', '--', 'frontend/src', 'backend/src'),
+    ...git('diff', '--name-only', '-z', 'HEAD', '--', 'frontend/src', 'backend/src', 'mcp-server/src'),
+    ...git('ls-files', '--others', '--exclude-standard', '-z', '--', 'frontend/src', 'backend/src', 'mcp-server/src'),
   ])].filter(file => /\.[cm]?[jt]sx?$/.test(file) && existsSync(path.join(root, file)));
   let cache = {};
   if (existsSync(cachePath)) {
     try { cache = JSON.parse(readFileSync(cachePath, 'utf8')); } catch { /* Recheck a broken cache. */ }
   }
   let failed = false;
-  for (const workspace of ['frontend', 'backend']) {
+  for (const workspace of ['frontend', 'backend', 'mcp-server']) {
     const candidates = files.filter(file => file.startsWith(`${workspace}/`));
     // Changes to lint configuration invalidate previous successful results.
     const config = readFileSync(path.join(root, workspace, 'eslint.config.js'));

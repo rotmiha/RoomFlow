@@ -288,6 +288,7 @@ describe('RoomFlow API', () => {
         startTime: new Date(booking.start),
         endTime: new Date(booking.end),
         status: 'CONFIRMED',
+        isSpecial: false,
       }
     });
   });
@@ -301,6 +302,25 @@ describe('RoomFlow API', () => {
         .send(booking)).status
     ).toBe(409);
 
+    expect(db.reservation.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['2026-12-15T18:00:00Z', '2026-12-15T19:00:00Z', 'CONFIRMED', false, 'PENDING', true],
+    ['2026-12-15T10:00:00Z', '2026-12-15T11:00:00Z', 'PENDING', true, 'CONFIRMED', false],
+  ])('sam določi status in isSpecial za termin %s', async (start, end, status, isSpecial, expectedStatus, expectedSpecial) => {
+    db.reservation.create.mockImplementation(async ({ data }) => ({ id: 'reservation-1', ...data }));
+    const res = await request(app).post('/reservations').send({ ...booking, start, end, status, isSpecial });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ status: expectedStatus, isSpecial: expectedSpecial });
+  });
+
+  it.each(['reservation', 'blockedSlot'] as const)('zavrne tudi posebno rezervacijo ob konfliktu %s', async resource => {
+    db[resource].count.mockResolvedValue(1);
+    const res = await request(app).post('/reservations').send({
+      ...booking, start: '2026-12-15T18:00:00Z', end: '2026-12-15T19:00:00Z',
+    });
+    expect(res.status).toBe(409);
     expect(db.reservation.create).not.toHaveBeenCalled();
   });
 

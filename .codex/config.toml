@@ -32,3 +32,11 @@ command = "npx"
 args = ["--yes", "@playwright/mcp@0.0.86", "--browser", "chrome", "--headless", "--isolated", "--allowed-origins", "http://localhost:5173;http://127.0.0.1:5173;http://localhost:3000;http://127.0.0.1:3000"]
 startup_timeout_sec = 60
 tool_timeout_sec = 60
+
+# RoomFlow API credentials are inherited from the host environment, never committed.
+[mcp_servers.roomflow]
+command = "node"
+args = ["mcp-server/build/index.js"]
+env_vars = ["ROOMFLOW_API_URL", "ROOMFLOW_API_KEY", "ROOMFLOW_AGENT_USER_ID"]
+startup_timeout_sec = 20
+tool_timeout_sec = 60

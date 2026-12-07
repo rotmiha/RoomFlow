@@ -195,6 +195,38 @@ describe('US-12: predlogi alternativnih sob', () => {
   });
 });
 
+describe('US-09: obvestilo o posebni rezervaciji', () => {
+  it('pove, da rezervacija čaka na odobritev, in jo prikaže kot PENDING', async () => {
+    let created = false;
+    const reservation = {
+      id: 'special-1', roomId: 'room-a',
+      startTime: '2026-12-15T18:00:00Z', endTime: '2026-12-15T19:00:00Z',
+      purpose: 'Večerni sestanek', status: 'PENDING', isSpecial: true,
+      room: { name: 'Večerna soba', building: 'A' },
+    };
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') created = true;
+      return {
+        ok: true,
+        json: async () => url.endsWith('/rooms') ? rooms
+          : url.includes('/availability?') ? { available: true }
+          : init?.method === 'POST' ? reservation : created ? [reservation] : [],
+      };
+    });
+    await showApp();
+    fireEvent.change(screen.getByLabelText('Konferenčna soba'), { target: { value: 'room-a' } });
+    fireEvent.change(screen.getByLabelText('Začetek rezervacije'), { target: { value: '2026-12-15T19:00' } });
+    fireEvent.change(screen.getByLabelText('Konec rezervacije'), { target: { value: '2026-12-15T20:00' } });
+    await userEvent.type(screen.getByLabelText('Namen sestanka'), 'Večerni sestanek');
+    await userEvent.click(screen.getByRole('button', { name: 'Rezerviraj sobo' }));
+    expect(await screen.findByText('Rezervacija čaka na odobritev. ID: special-1')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Večerna soba' })).toBeInTheDocument();
+    expect(screen.getByText(/PENDING/)).toBeInTheDocument();
+    expect(screen.queryByText(/Rezervacija uspešna!/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Uredi' })).not.toBeInTheDocument();
+  });
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
