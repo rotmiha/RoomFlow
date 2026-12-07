@@ -145,7 +145,3 @@ Testi uporabljajo uradni pomnilniški transport za pogodbe in pokritost ter loč
 preizkus dejanskega zagona prek stdio, z nadomeščenim HTTP backendom. Demonstracija
 zgoraj uporablja dejanski backend in njegovo podatkovno bazo. Dnevniki MCP gredo
 na stderr; stdout je rezerviran za protokol.
-
-Viri: [uradni SDK](https://github.com/modelcontextprotocol/typescript-sdk),
-[strežnik v2](https://ts.sdk.modelcontextprotocol.io/v2/get-started/first-server.html),
-[odjemalec v2](https://ts.sdk.modelcontextprotocol.io/v2/get-started/first-client.html).
