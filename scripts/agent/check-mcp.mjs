@@ -1,28 +1,28 @@
 // Reproducible stdio MCP smoke test. Run with the local frontend on port 5173.
 // The browser uses explicitly mocked demo API responses, not a live database.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { spawnMcp } from './mcp-process.mjs';
 
 const config = readFileSync('.codex/config.toml', 'utf8');
 const args = JSON.parse(config.match(/^args = (\[.*\])$/m)[1]);
-const cli = process.env.PLAYWRIGHT_MCP_CLI;
-const server = cli
-  ? spawn(process.execPath, [cli, ...args.slice(2)], { windowsHide: true })
-  : process.platform === 'win32'
-    ? spawn('cmd.exe', ['/d', '/s', '/c', `npx ${args.map(arg => `"${arg}"`).join(' ')}`], { windowsHide: true })
-    : spawn('npx', args);
+const server = spawnMcp(args);
 
 let id = 0;
 const pending = new Map();
+let serverError;
 const lines = createInterface({ input: server.stdout });
 server.stderr.on('data', data => process.stderr.write(data));
-server.on('error', error => {
+function stopRequests(error) {
+  serverError = error;
   for (const { reject } of pending.values()) reject(error);
-});
+  pending.clear();
+}
+server.on('error', stopRequests);
+server.stdin.on('error', stopRequests);
 server.on('exit', code => {
-  for (const { reject } of pending.values()) reject(new Error(`MCP se je ustavil: ${code}`));
+  stopRequests(new Error(`MCP se je ustavil: ${code}`));
 });
 lines.on('line', line => {
   let message;
@@ -35,6 +35,7 @@ lines.on('line', line => {
 });
 
 function send(method, params = {}) {
+  if (serverError) return Promise.reject(serverError);
   const requestId = ++id;
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {

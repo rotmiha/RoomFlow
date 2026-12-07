@@ -56,6 +56,7 @@ npm run test:coverage --prefix backend
 npm run build --prefix frontend
 npm run build --prefix backend
 node --test scripts/agent/safety.test.mjs
+node --test scripts/agent/mcp-process.test.mjs
 ```
 
 Za hiter razvojni cikel: `npm test --prefix frontend` in `npm test --prefix backend`.
