@@ -233,8 +233,6 @@ PostgreSQL ustavimo z ukazom v glavnem direktoriju:
 docker compose down
 ```
 
-Podatki ostanejo shranjeni v Dockerjevem podatkovnem volumnu.
-
 ## Status projekta
 
 Projekt je v fazi implementacije MVP. Osnovne funkcionalnosti pregleda sob, rezervacij in njihovega upravljanja so implementirane. Razvojne naloge in napredek se spremljajo z GitHub Issues, Pull Requesti in GitHub Projects.
@@ -245,12 +243,6 @@ Projekt je pripravljen za **Codex CLI** in razširitev **Codex za VS Code**.
 Za delo uporabimo Node.js 22 (>=22.12, <23). Po namestitvi Codexa in prijavi
 zaženemo iz korena projekta:
 
-```sh
-codex
-```
-
-Konfiguracija je pripravljena za Codex CLI 0.174 ali novejši z dovoljenji in hooki.
-Najprej pregledamo projektne nastavitve in potrdimo zaupanje repozitoriju.
 V CLI odpremo `/hooks`, pregledamo oba hooka in ju omogočimo; spremenjeni hooki
 potrebujejo ponoven pregled. Z `/mcp` preverimo povezavo s Playwrightom.
 V VS Code odpremo koren projekta in ploščo Codex; veljavna sistemska ali
@@ -265,29 +257,18 @@ organizacijska politika ima prednost pred projektnimi nastavitvami.
 | [.codex/hooks.json](.codex/hooks.json) | Varnostni hook pred ukazom in ESLint po urejanju izvorne kode. |
 | [scripts/agent/](scripts/agent/) | Izvedba hookov, testi varovala in ponovljiv MCP preizkus. |
 | [docs/specs/001-alternativne-sobe/](docs/specs/001-alternativne-sobe/) | US-12: specifikacija, pregledani načrt, naloge in dokazi preverjanj. |
-| [docs/05-uporabniske-zgodbe.md](docs/05-uporabniske-zgodbe.md), [docs/adr/](docs/adr/) | Obstoječe zgodbe in arhitekturne odločitve. |
-
 Skilla lahko izrecno uporabimo z `$roomflow-api` in `$roomflow-ui-tests`.
 Pri US-12 sta bila uporabljena za razvoj API-ja in preverjanje uporabniškega toka.
 Pred implementacijo agent pripravi specifikacijo in načrt, uporabnik načrt
 pregleda, nato agent izvede naloge in vsa preverjanja iz `AGENTS.md`.
 
-Varnostni profil omeji pisanje na projekt, onemogoči omrežje lupine, zaščiti
-infrastrukturne datoteke in zavrne branje okoljskih datotek ter zasebnih ključev.
-Hook doda zaščito pred pogostimi nevarnimi ukazi. Ta vzorčna kontrola ukazov ni
-popolna varnostna meja; velja tudi peskovnik. Lokalna konfiguracija ne spremeni
-že odprte seje samodejno. Za uporabo novih nastavitev odpremo novo sejo.
-
 **MCP Playwright:** konfiguracija pripne `@playwright/mcp@0.0.86` in uporablja
 nameščeni Google Chrome v ločenem začasnem profilu. Prvi zagon `npx` potrebuje
 prenos paketa; omrežni dostop odobrimo le za namestitev orodja. Dovoljeni izvorni
 naslovi so lokalna vrata 5173 in 3000. MCP in brskalnik imata ločeno izvajalno
-okolje; omejitev omrežja lupine zanju ni varnostna meja. Ne uporabljamo osebnih
-prijavnih sej. Konfiguracija ne potrebuje gesel ali žetonov.
+okolje; omejitev omrežja lupine zanju ni varnostna meja.
 
-Ponovljiv preizkus povezave in US-12 uporablja pravi vmesnik ter brskalnik, API
-odgovore pa nadomesti z jasno označenimi demonstracijskimi podatki. V terminalu 1
-zaženemo frontend z nastavljenim demonstracijskim uporabnikom (PowerShell):
+ (PowerShell):
 
 ```powershell
 $env:VITE_TEST_USER_ID = 'mcp-demo-user'
