@@ -10,5 +10,5 @@ COPY backend/prisma ./prisma
 COPY backend/prisma.config.ts ./prisma.config.ts
 COPY frontend/dist ./public
 USER node
-EXPOSE 3000
+EXPOSE 10000
 CMD ["sh", "-c", "npx --no-install prisma migrate deploy && if [ \"$SEED_DEMO_DATA\" = true ]; then node build/seed.js; fi && node build/server.js"]
