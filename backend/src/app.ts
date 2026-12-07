@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import type { PrismaClient } from "../generated/prisma/client";
+import { parseZonedDate, rankAlternatives } from "./roomAlternatives";
 
 export function createApp(prisma: PrismaClient) {
   const app = express();
@@ -55,6 +56,56 @@ export function createApp(prisma: PrismaClient) {
     }
   });
 
+
+  app.get("/rooms/:id/alternatives", async (req, res) => {
+    const { start, end, building, capacity, equipment } = req.query;
+    if (typeof start !== "string" || typeof end !== "string"
+      || (building !== undefined && typeof building !== "string")
+      || (capacity !== undefined && typeof capacity !== "string")
+      || (equipment !== undefined && typeof equipment !== "string")) {
+      return res.status(400).json({ error: "Neveljavni parametri iskanja alternativ." });
+    }
+
+    const startTime = parseZonedDate(start);
+    const endTime = parseZonedDate(end);
+    const requestedCapacity = capacity?.trim() || undefined;
+    if (!startTime || !endTime || startTime >= endTime
+      || (requestedCapacity !== undefined && (!/^\d+$/.test(requestedCapacity)
+        || !Number.isSafeInteger(Number(requestedCapacity)) || Number(requestedCapacity) < 1))) {
+      return res.status(400).json({ error: "Neveljaven termin ali kapaciteta." });
+    }
+
+    try {
+      const room = await prisma.room.findFirst({
+        where: { id: String(req.params.id), isActive: true },
+        select: { id: true, building: true, capacity: true, equipment: true },
+      });
+      if (!room) {
+        return res.status(404).json({ error: "Soba ne obstaja ali ni aktivna." });
+      }
+
+      const overlap = { startTime: { lt: endTime }, endTime: { gt: startTime } };
+      const rooms = await prisma.room.findMany({
+        where: {
+          isActive: true,
+          id: { not: room.id },
+          reservations: { none: { status: "CONFIRMED", ...overlap } },
+          blockedSlots: { none: overlap },
+        },
+        select: {
+          id: true, name: true, building: true, floor: true, capacity: true, equipment: true,
+        },
+      });
+      return res.json(rankAlternatives(rooms, {
+        building: building?.trim() || room.building,
+        capacity: requestedCapacity === undefined ? room.capacity : Number(requestedCapacity),
+        equipment: equipment?.trim() || room.equipment,
+      }));
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: "Napaka pri pridobivanju alternativnih sob." });
+    }
+  });
 
   app.get("/rooms/:id/availability", async (req, res) => {
     try {

@@ -33,8 +33,11 @@ report.*.*.*.*.json
 .env.local
 *.local
 **/.env
+**/.env.*
 *.pem
 *.key
+**/id_rsa
+**/id_ed25519
 
 # Local caches and temporary files
 .cache/
@@ -82,3 +85,4 @@ compose.override.yml
 
 *.txt
 /.tools/
+/.playwright-mcp/

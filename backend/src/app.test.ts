@@ -82,6 +82,99 @@ describe('RoomFlow API', () => {
     expect(db.room.findFirst).not.toHaveBeenCalled();
   });
 
+  describe('US-12: alternativne sobe', () => {
+    const source = { id: 'room-1', building: 'A', capacity: 8, equipment: 'Projektor, Tabla' };
+    const candidate = {
+      id: 'room-2', name: 'Atlas', building: 'A', floor: 1,
+      capacity: 10, equipment: 'Projektor, Tabla',
+    };
+
+    beforeEach(() => {
+      db.room.findFirst.mockResolvedValue(source);
+      db.room.findMany.mockResolvedValue([candidate]);
+    });
+
+    it('vrne proste alternative z izračunanimi privzetimi ujemanji', async () => {
+      const res = await request(app).get('/rooms/room-1/alternatives').query(interval);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual([{
+        ...candidate, score: 3, matches: { building: true, capacity: true, equipment: true },
+      }]);
+      expect(db.room.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+        where: { id: 'room-1', isActive: true },
+      }));
+      expect(db.room.findMany).toHaveBeenCalledWith({
+        where: {
+          isActive: true, id: { not: 'room-1' },
+          reservations: { none: {
+            status: 'CONFIRMED',
+            startTime: { lt: new Date(interval.end) }, endTime: { gt: new Date(interval.start) },
+          } },
+          blockedSlots: { none: {
+            startTime: { lt: new Date(interval.end) }, endTime: { gt: new Date(interval.start) },
+          } },
+        },
+        select: {
+          id: true, name: true, building: true, floor: true, capacity: true, equipment: true,
+        },
+      });
+    });
+
+    it('uporabi izrecne kriterije in razvrsti tudi delna ujemanja', async () => {
+      db.room.findMany.mockResolvedValue([
+        candidate, { ...candidate, id: 'room-3', name: 'Borealis', building: 'B', capacity: 20, equipment: 'TV' },
+      ]);
+      const res = await request(app).get('/rooms/room-1/alternatives').query({
+        ...interval, building: ' B ', capacity: '12', equipment: ' tv ',
+      });
+      expect(res.body.map((item: { id: string; score: number }) => [item.id, item.score]))
+        .toEqual([['room-3', 3], ['room-2', 0]]);
+    });
+
+    it('prazni kriteriji uporabijo podatke izvorne sobe', async () => {
+      const res = await request(app).get('/rooms/room-1/alternatives').query({
+        ...interval, building: ' ', capacity: '', equipment: ' ',
+      });
+      expect(res.status).toBe(200);
+      expect(res.body[0].score).toBe(3);
+    });
+
+    it('vrne prazen seznam, če ni razpoložljivih alternativ', async () => {
+      db.room.findMany.mockResolvedValue([]);
+      const res = await request(app).get('/rooms/room-1/alternatives').query(interval);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual([]);
+    });
+
+    it.each([
+      {}, { start: interval.start }, { ...interval, start: 'invalid' },
+      { ...interval, start: '2026-12-01T10:00:00' },
+      { ...interval, start: interval.end }, { ...interval, end: interval.start },
+      ...['0', '-1', '1.5', '12people', '1e2', '9007199254740992'].map(capacity => ({ ...interval, capacity })),
+      { ...interval, capacity: ['2', '3'] }, { ...interval, building: ['A', 'B'] },
+      { ...interval, equipment: ['TV', 'Tabla'] }, { ...interval, start: [interval.start, interval.start] },
+    ])('zavrne neveljavne parametre pred branjem baze: %j', async query => {
+      const res = await request(app).get('/rooms/room-1/alternatives').query(query);
+      expect(res.status).toBe(400);
+      expect(db.room.findFirst).not.toHaveBeenCalled();
+      expect(db.room.findMany).not.toHaveBeenCalled();
+    });
+
+    it('vrne 404 za neaktivno ali neobstoječo izvorno sobo', async () => {
+      db.room.findFirst.mockResolvedValue(null);
+      const res = await request(app).get('/rooms/missing/alternatives').query(interval);
+      expect(res.status).toBe(404);
+      expect(db.room.findMany).not.toHaveBeenCalled();
+    });
+
+    it('vrne 500 ob napaki baze', async () => {
+      db.room.findMany.mockRejectedValue(new Error('offline'));
+      const res = await request(app).get('/rooms/room-1/alternatives').query(interval);
+      expect(res.status).toBe(500);
+      expect(res.body.error).toBe('Napaka pri pridobivanju alternativnih sob.');
+    });
+  });
+
   it.each([
     ['neveljaven datum', { start: 'invalid', end: interval.end }],
     ['enak začetni in končni čas', { start: interval.start, end: interval.start }],

@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('node:fs'),path=require('node:path');let p=process.cwd();while(!fs.existsSync(path.join(p,'scripts/agent/safety.mjs'))){const parent=path.dirname(p);if(parent===p)process.exit(2);p=parent;}process.exit(require('node:child_process').spawnSync(process.execPath,[path.join(p,'scripts/agent/safety.mjs')],{stdio:'inherit',windowsHide:true}).status??2)\"",
+            "timeout": 10,
+            "statusMessage": "Preverjanje nevarnih ukazov"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|apply_patch|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('node:fs'),path=require('node:path');let p=process.cwd();while(!fs.existsSync(path.join(p,'scripts/agent/lint-changed.mjs'))){const parent=path.dirname(p);if(parent===p)process.exit(2);p=parent;}process.exit(require('node:child_process').spawnSync(process.execPath,[path.join(p,'scripts/agent/lint-changed.mjs')],{stdio:'inherit',windowsHide:true}).status??2)\"",
+            "timeout": 60,
+            "statusMessage": "ESLint za spremenjeno izvorno kodo"
+          }
+        ]
+      }
+    ]
+  }
+}

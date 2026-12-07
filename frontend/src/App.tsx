@@ -1,6 +1,7 @@
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import "./App.css";
+import { RoomAlternatives } from "./RoomAlternatives";
 
 type Room = {
   id: string;
@@ -41,6 +42,10 @@ function App() {
   const [purpose, setPurpose] = useState("");
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [conflictKey, setConflictKey] = useState<string | null>(null);
+  const bookingKey = JSON.stringify([roomId, start, end, building, capacity, equipment]);
+  const currentBookingKey = useRef(bookingKey);
+  useEffect(() => { currentBookingKey.current = bookingKey; }, [bookingKey]);
 
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [reservationsError, setReservationsError] = useState("");
@@ -115,6 +120,7 @@ function App() {
   async function handleReservation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
+    setConflictKey(null);
 
     if (!roomId || !start || !end) {
       setMessage("Izpolni vsa obvezna polja.");
@@ -161,9 +167,14 @@ function App() {
       }
 
       if (!availability.available) {
-        setMessage("Soba je v izbranem terminu zasedena.");
+        if (currentBookingKey.current === bookingKey) {
+          setMessage("Soba je v izbranem terminu zasedena.");
+          setConflictKey(bookingKey);
+        }
         return;
       }
+
+      if (currentBookingKey.current !== bookingKey) return;
 
       // Ustvarjanje rezervacije
       const response = await fetch(`${API_URL}/reservations`, {
@@ -182,7 +193,15 @@ function App() {
 
       const data = await response.json();
 
+      if (currentBookingKey.current !== bookingKey) {
+        if (response.ok) await loadReservations();
+        return;
+      }
+
       if (!response.ok) {
+        if (response.status === 409 && currentBookingKey.current === bookingKey) {
+          setConflictKey(bookingKey);
+        }
         throw new Error(data.error || "Rezervacija ni uspela.");
       }
 
@@ -193,9 +212,9 @@ function App() {
       await loadReservations();
 
     } catch (err) {
-      setMessage(
-        err instanceof Error ? err.message : "Prišlo je do napake."
-      );
+      if (currentBookingKey.current === bookingKey) {
+        setMessage(err instanceof Error ? err.message : "Prišlo je do napake.");
+      }
     } finally {
       setSaving(false);
     }
@@ -320,7 +339,7 @@ async function saveChanges(event: FormEvent<HTMLFormElement>) {
             Stavba
             <select
               value={building}
-              onChange={(e) => setBuilding(e.target.value)}
+              onChange={(e) => { setBuilding(e.target.value); setConflictKey(null); }}
             >
               <option value="">Vse stavbe</option>
               {buildings.map((b) => (
@@ -336,7 +355,7 @@ async function saveChanges(event: FormEvent<HTMLFormElement>) {
               min="1"
               placeholder="Število oseb"
               value={capacity}
-              onChange={(e) => setCapacity(e.target.value)}
+              onChange={(e) => { setCapacity(e.target.value); setConflictKey(null); }}
             />
           </label>
 
@@ -346,7 +365,7 @@ async function saveChanges(event: FormEvent<HTMLFormElement>) {
               type="text"
               placeholder="Npr. projektor"
               value={equipment}
-              onChange={(e) => setEquipment(e.target.value)}
+              onChange={(e) => { setEquipment(e.target.value); setConflictKey(null); }}
             />
           </label>
         </div>
@@ -355,6 +374,7 @@ async function saveChanges(event: FormEvent<HTMLFormElement>) {
           setBuilding("");
           setCapacity("");
           setEquipment("");
+          setConflictKey(null);
         }}>
           Ponastavi filtre
         </button>
@@ -380,6 +400,7 @@ async function saveChanges(event: FormEvent<HTMLFormElement>) {
               <p><strong>Oprema:</strong> {room.equipment || "Brez opreme"}</p>
               <button onClick={() => {
                 setRoomId(room.id);
+                setConflictKey(null);
                 setMessage("");
               }}>
                 Izberi sobo
@@ -399,6 +420,7 @@ async function saveChanges(event: FormEvent<HTMLFormElement>) {
               value={roomId}
               onChange={(e) => {
                 setRoomId(e.target.value);
+                setConflictKey(null);
                 setMessage("");
               }}
               required
@@ -417,7 +439,7 @@ async function saveChanges(event: FormEvent<HTMLFormElement>) {
             <input
               type="datetime-local"
               value={start}
-              onChange={(e) => setStart(e.target.value)}
+              onChange={(e) => { setStart(e.target.value); setConflictKey(null); }}
               required
             />
           </label>
@@ -427,7 +449,7 @@ async function saveChanges(event: FormEvent<HTMLFormElement>) {
             <input
               type="datetime-local"
               value={end}
-              onChange={(e) => setEnd(e.target.value)}
+              onChange={(e) => { setEnd(e.target.value); setConflictKey(null); }}
               required
             />
           </label>
@@ -448,6 +470,23 @@ async function saveChanges(event: FormEvent<HTMLFormElement>) {
 
           {message && <p role="status">{message}</p>}
         </form>
+        {conflictKey === bookingKey && (
+          <RoomAlternatives
+            key={bookingKey}
+            apiUrl={API_URL}
+            roomId={roomId}
+            start={start}
+            end={end}
+            building={building}
+            capacity={capacity}
+            equipment={equipment}
+            onSelect={(id) => {
+              setRoomId(id);
+              setConflictKey(null);
+              setMessage("Alternativna soba je izbrana. Za rezervacijo ponovno oddaj obrazec.");
+            }}
+          />
+        )}
       </section>
       <section className="reservation-section">
         <h2>Moje rezervacije</h2>
