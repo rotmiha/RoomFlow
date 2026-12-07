@@ -8,7 +8,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/App.tsx'],
+      include: ['src/App.tsx', 'src/RoomAlternatives.tsx'],
       reporter: ['text', 'html', 'lcov', 'json-summary'],
     },
   },

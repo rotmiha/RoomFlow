@@ -1,0 +1,34 @@
+# Codex CLI 0.174+; project configuration loads after the user trusts this repo.
+approval_policy = "on-request"
+default_permissions = "roomflow"
+
+[permissions.roomflow]
+description = "RoomFlow: workspace edits, no secret reads or command network."
+extends = ":workspace"
+
+[permissions.roomflow.filesystem.":workspace_roots"]
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/*.pem" = "deny"
+"**/*.key" = "deny"
+"**/id_rsa" = "deny"
+"**/id_ed25519" = "deny"
+".github/workflows" = "read"
+"backend/prisma" = "read"
+"docker-compose.yml" = "read"
+"Dockerfile" = "read"
+"render.yaml" = "read"
+
+[permissions.roomflow.network]
+enabled = false
+
+[features]
+hooks = true
+
+# No account, password or bearer token required. Separate ephemeral browser.
+# Review the server before first use; browser traffic is outside the shell sandbox.
+[mcp_servers.playwright]
+command = "npx"
+args = ["--yes", "@playwright/mcp@0.0.86", "--browser", "chrome", "--headless", "--isolated", "--allowed-origins", "http://localhost:5173;http://127.0.0.1:5173;http://localhost:3000;http://127.0.0.1:3000"]
+startup_timeout_sec = 60
+tool_timeout_sec = 60
