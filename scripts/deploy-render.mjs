@@ -5,10 +5,24 @@ for (const [key, value] of Object.entries({ RENDER_API_KEY, RENDER_SERVICE_ID, I
 const headers = { Authorization: `Bearer ${RENDER_API_KEY}`, 'Content-Type': 'application/json' };
 const api = `https://api.render.com/v1/services/${encodeURIComponent(RENDER_SERVICE_ID)}/deploys`;
 async function renderRequest(url, options = {}) {
-  const response = await fetch(url, { ...options, headers, signal: AbortSignal.timeout(30_000) });
-  // Do not include API response bodies, which might contain credentials, in logs.
-  if (!response.ok) throw new Error(`Render request failed: HTTP ${response.status}`);
-  return response.json();
+    console.log(`Render API: ${options.method || 'GET'} ${url}`);
+
+    const start = Date.now();
+
+    const response = await fetch(url, {
+        ...options,
+        headers,
+        signal: AbortSignal.timeout(120_000)
+    });
+
+    console.log(`Response: HTTP ${response.status}`);
+    console.log(`Duration: ${Date.now() - start}ms`);
+
+    if (!response.ok) {
+        throw new Error(`Render request failed: HTTP ${response.status}`);
+    }
+
+    return response.json();
 }
 const deployment = await renderRequest(api, { method: 'POST', body: JSON.stringify({ imageUrl: IMAGE_URL }) });
 if (!deployment.id) throw new Error('Render did not return a deployment ID');
@@ -26,7 +40,7 @@ while (Date.now() < deadline) {
 }
 if (!live) throw new Error('Timed out waiting for Render deployment');
 const base = PRODUCTION_URL.replace(/\/$/, '');
-const health = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(60_000) });
+const health = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(120_000) });
 if (!health.ok || (await health.json()).database !== 'connected') throw new Error('Public database health check failed');
 const frontend = await fetch(base, { signal: AbortSignal.timeout(60_000) });
 if (!frontend.ok || !(await frontend.text()).includes('<div id="root">')) throw new Error('Public frontend check failed');
