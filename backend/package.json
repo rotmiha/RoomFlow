@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "node build/server.js",
+    "seed:agent": "tsx src/seed-agent.ts",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "build": "prisma generate && tsc --noEmit && esbuild src/server.ts src/seed.ts --bundle --platform=node --format=esm --packages=external --outdir=build"
+    "build": "prisma generate && tsc --noEmit && esbuild src/server.ts src/seed.ts src/seed-agent.ts --bundle --platform=node --format=esm --packages=external --outdir=build"
   },
   "keywords": [],
   "author": "",
